@@ -1070,3 +1070,26 @@ async fn test_local_build_package(options: Options) {
         "hello-pkg2 binary not found"
     );
 }
+
+#[rstest]
+#[tokio::test]
+async fn test_local_build_recipe(
+    #[with(PathBuf::from("examples/local-build-recipe/pixi.toml"))] options: Options,
+) {
+    let pack_result = pixi_pack::pack(options.pack_options).await;
+    assert!(pack_result.is_ok(), "{:?}", pack_result);
+
+    let env_dir = options.unpack_options.output_directory.join("env");
+    let unpack_result = pixi_pack::unpack(options.unpack_options).await;
+    assert!(unpack_result.is_ok(), "{:?}", unpack_result);
+
+    let has_recipe_pkg = fs::read_dir(env_dir.join("conda-meta"))
+        .unwrap()
+        .flatten()
+        .any(|e| {
+            e.file_name()
+                .to_string_lossy()
+                .starts_with("local-build-recipe-pkg-0.1.0-")
+        });
+    assert!(has_recipe_pkg, "recipe-pkg not found in conda-meta");
+}
