@@ -339,8 +339,12 @@ pub async fn pack(options: PackOptions) -> Result<()> {
                     }
                 };
 
-                let pkg_dir = base_dir.join(&relative_path);
-                let manifest_path = pkg_dir.join("pixi.toml");
+                let package_path = base_dir.join(&relative_path);
+                let manifest_path = if package_path.is_file() {
+                    package_path
+                } else {
+                    package_path.join("pixi.toml")
+                };
                 let canonical_manifest_path = manifest_path.canonicalize().map_err(|e| {
                     anyhow!(
                         "Cannot find manifest file {}: {}",
